@@ -969,6 +969,13 @@ class TestGetFromDict:
             ({"a": [1, 2, 3]}, "a[-1]", 3, None),
             ({"a": [1, 2, 3]}, "a.-1", 3, None),
             ({"a": [{"b": 1}]}, "a[0].b", 1, None),
+            ({"a": "hello"}, "a.1", "default_value", "default_value"),
+            ({"a": "hello"}, "a.0", "default_value", "default_value"),
+            ({"a": "hello"}, ["a", 1], "default_value", "default_value"),
+            ({"a": b"abc"}, "a.1", "default_value", "default_value"),
+            ({"a": bytearray(b"abc")}, "a.1", "default_value", "default_value"),
+            ({"a": "hello"}, "a.b", "default_value", "default_value"),
+            ({"a": [10, 20]}, "a.1", 20, None),
         ],
     )
     def test_get_from_dict(self, dct, keys, expected, default):

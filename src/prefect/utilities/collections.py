@@ -714,6 +714,12 @@ def get_from_dict(
                 if key not in value:
                     key = _canonical_int_or_key(key)
             else:
+                if isinstance(value, (str, bytes, bytearray)):
+                    # strings and bytes are sequences, but a path like
+                    # "a.1" should not silently fetch a character or a
+                    # byte; treat them as misses like any other
+                    # non-traversable leaf
+                    return default
                 try:
                     # Try to cast to int to handle list indices
                     key = int(key)
