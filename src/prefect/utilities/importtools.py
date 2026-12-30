@@ -62,19 +62,30 @@ def from_qualified_name(name: str) -> Any:
         # True
         ```
     """
-    # Try importing it first so we support "module" or "module.sub_module"
-    try:
-        module = importlib.import_module(name)
-        return module
-    except ImportError:
-        # If no subitem was included raise the import error
-        if "." not in name:
-            raise
+    parts = name.split(".")
 
-    # Otherwise, we'll try to load it as an attribute of a module
-    mod_name, attr_name = name.rsplit(".", 1)
-    module = importlib.import_module(mod_name)
-    return getattr(module, attr_name)
+    # Find the longest leading prefix that is an importable module. This
+    # supports "module", "module.sub_module", as well as nested classes,
+    # their methods, and other attributes (e.g. "mymodule.Outer.Inner" or
+    # "mymodule.Outer.Inner.method"), which a single rsplit cannot handle.
+    for split in range(len(parts), 0, -1):
+        mod_name = ".".join(parts[:split])
+        try:
+            module = importlib.import_module(mod_name)
+        except ImportError:
+            # the full name is not a module; if even the top-level module
+            # is not importable, this is a genuine import error
+            if split == 1:
+                raise
+            continue
+
+        obj: Any = module
+        for attr_name in parts[split:]:
+            obj = getattr(obj, attr_name)
+        return obj
+
+    # unreachable, but keeps type checkers happy
+    raise ImportError(f"No module named {parts[0]!r}")
 
 
 def load_script_as_module(path: str) -> ModuleType:

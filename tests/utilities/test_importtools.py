@@ -45,6 +45,19 @@ class Foo:
     pass
 
 
+class Outer:
+    class Inner:
+        def method(self):
+            pass
+
+        class Deep:
+            def deeper(self):
+                pass
+
+    def method(self):
+        pass
+
+
 # Note we use the hosted API to avoid Postgres engine caching errors
 pytest.mark.usefixtures("hosted_orion")
 
@@ -63,9 +76,34 @@ def test_to_qualified_name(obj, expected):
     assert to_qualified_name(obj) == expected
 
 
-@pytest.mark.parametrize("obj", [to_qualified_name, prefect.tasks.Task, my_fn, Foo])
+@pytest.mark.parametrize(
+    "obj",
+    [
+        to_qualified_name,
+        prefect.tasks.Task,
+        prefect.tasks.Task.__call__,
+        my_fn,
+        Foo,
+        Outer,
+        Outer.Inner,
+        Outer.method,
+        Outer.Inner.method,
+        Outer.Inner.Deep,
+        Outer.Inner.Deep.deeper,
+    ],
+)
 def test_to_and_from_qualified_name_roundtrip(obj):
     assert from_qualified_name(to_qualified_name(obj)) == obj
+
+
+def test_from_qualified_name_missing_attribute():
+    with pytest.raises(AttributeError):
+        from_qualified_name("tests.utilities.test_importtools.Outer.Nope")
+
+
+def test_from_qualified_name_missing_top_level_module():
+    with pytest.raises(ModuleNotFoundError):
+        from_qualified_name("flibbidy")
 
 
 @pytest.fixture
